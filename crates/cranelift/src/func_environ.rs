@@ -852,6 +852,16 @@ impl<'module_environment> FuncEnvironment<'module_environment> {
         // intrinsic may alter how much fuel is in the system.
         builder.switch_to_block(out_of_gas_block);
         self.fuel_save_from_var(builder);
+        if self.tunables.fuel_traps_directly {
+            // No host call: nothing can refuel, so the out-of-gas path ends here and the hot path keeps every
+            // register.
+            builder.ins().trap(crate::env_trap_to_clif_trap(
+                wasmtime_environ::Trap::OutOfFuel,
+            ));
+            builder.seal_block(continuation_block);
+            builder.switch_to_block(continuation_block);
+            return;
+        }
         let out_of_gas = self.builtin_functions.out_of_gas_preserve_all(builder.func);
         let vmctx = self.vmctx_val(&mut builder.cursor());
         builder.ins().call(out_of_gas, &[vmctx]);

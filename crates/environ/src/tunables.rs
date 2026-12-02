@@ -96,6 +96,10 @@ define_tunables! {
         /// The cost of each operator. If fuel is not enabled, this is ignored.
         pub operator_cost: OperatorCostStrategy,
 
+        /// Whether generated code traps with `Trap::OutOfFuel` when fuel runs
+        /// out, instead of calling into the host, which could refuel or yield.
+        pub fuel_traps_directly: bool,
+
         /// Whether or not we use epoch-based interruption.
         pub epoch_interruption: bool,
 
@@ -271,6 +275,7 @@ impl Tunables {
             parse_wasm_debuginfo: true,
             consume_fuel: false,
             operator_cost: OperatorCostStrategy::Default,
+            fuel_traps_directly: false,
             epoch_interruption: false,
             memory_may_move: true,
             guard_before_linear_memory: true,

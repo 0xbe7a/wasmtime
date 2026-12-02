@@ -301,6 +301,7 @@ impl Metadata<'_> {
             debug_symbols,
             parse_wasm_debuginfo,
             consume_fuel,
+            fuel_traps_directly,
             ref operator_cost,
             epoch_interruption,
             memory_may_move,
@@ -375,6 +376,11 @@ impl Metadata<'_> {
             "WebAssembly backtrace support",
         )?;
         Self::check_bool(consume_fuel, other.consume_fuel, "fuel support")?;
+        Self::check_bool(
+            fuel_traps_directly,
+            other.fuel_traps_directly,
+            "fuel that traps directly",
+        )?;
         Self::check_cost(consume_fuel, operator_cost, &other.operator_cost)?;
         Self::check_bool(
             epoch_interruption,

@@ -664,3 +664,54 @@ pub(crate) async fn clobbering_between_polls<F: std::future::Future>(
     .await;
     (output, pending)
 }
+
+#[wasmtime_test]
+#[cfg_attr(miri, ignore)]
+fn fuel_traps_directly_bounds_work_like_the_host_call(config: &mut Config) -> Result<()> {
+    let wat = r#"
+        (module
+          (func (export "spin") (param $n i32) (result i32)
+            (loop $l
+              (br_if $l (local.tee $n (i32.sub (local.get $n) (i32.const 1)))))
+            (local.get $n)))
+    "#;
+    let consumed = |traps_directly: bool, fuel: u64, n: i32| -> Result<(bool, u64)> {
+        let mut config = config.clone();
+        config
+            .consume_fuel(true)
+            .fuel_traps_directly(traps_directly);
+        let engine = Engine::new(&config)?;
+        let module = Module::new(&engine, wat)?;
+        let mut store = Store::new(&engine, ());
+        store.set_fuel(fuel)?;
+        let instance = Instance::new(&mut store, &module, &[])?;
+        let spin = instance.get_typed_func::<i32, i32>(&mut store, "spin")?;
+        let trapped = match spin.call(&mut store, n) {
+            Ok(_) => false,
+            Err(e) => {
+                assert_eq!(e.downcast_ref::<Trap>(), Some(&Trap::OutOfFuel));
+                true
+            }
+        };
+        Ok((trapped, fuel - store.get_fuel()?))
+    };
+    // Same fuel use on success, and a trap at the same budget.
+    assert_eq!(
+        consumed(true, 1_000_000, 1000)?,
+        consumed(false, 1_000_000, 1000)?
+    );
+    assert_eq!(consumed(true, 500, 1000)?.0, true);
+    assert_eq!(consumed(false, 500, 1000)?.0, true);
+
+    let mut direct = config.clone();
+    direct.consume_fuel(true).fuel_traps_directly(true);
+    let engine = Engine::new(&direct)?;
+    let mut store = Store::new(&engine, ());
+    assert!(store.set_fuel(i64::MAX as u64).is_ok());
+    assert!(store.set_fuel(i64::MAX as u64 + 1).is_err());
+    assert!(store.fuel_async_yield_interval(Some(100)).is_err());
+    assert!(store.fuel_async_yield_interval(None).is_ok());
+    config.fuel_traps_directly(true).consume_fuel(false);
+    assert!(Engine::new(&config).is_err());
+    Ok(())
+}

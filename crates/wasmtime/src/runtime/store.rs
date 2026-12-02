@@ -2001,6 +2001,10 @@ impl StoreOpaque {
             self.engine().tunables().consume_fuel,
             "fuel is not configured in this store"
         );
+        crate::ensure!(
+            fuel <= i64::MAX as u64 || !self.engine().tunables().fuel_traps_directly,
+            "fuel above i64::MAX needs fuel that does not trap directly"
+        );
         let injected_fuel = unsafe { &mut *self.vm_store_context.fuel_consumed.get() };
         set_fuel(
             injected_fuel,
@@ -2016,6 +2020,10 @@ impl StoreOpaque {
         crate::ensure!(
             self.engine().tunables().consume_fuel,
             "fuel is not configured in this store"
+        );
+        crate::ensure!(
+            interval.is_none() || !self.engine().tunables().fuel_traps_directly,
+            "fuel_async_yield_interval needs fuel that does not trap directly"
         );
         crate::ensure!(
             interval != Some(0),

@@ -656,6 +656,27 @@ impl Config {
         self
     }
 
+    /// Configures whether WebAssembly that runs out of fuel traps directly
+    /// with [`Trap::OutOfFuel`](crate::Trap::OutOfFuel) instead of calling
+    /// into the host.
+    ///
+    /// The host call is what refuels a [`Store`] from fuel above `i64::MAX`
+    /// or yields under [`Store::fuel_async_yield_interval`]. Without it,
+    /// generated code keeps fewer values out of registers around fuel checks.
+    /// With this option, [`Store::set_fuel`] rejects amounts above `i64::MAX`
+    /// and [`Store::fuel_async_yield_interval`] returns an error.
+    ///
+    /// Only affects Cranelift-compiled code and requires
+    /// [`Config::consume_fuel`]. By default this option is `false`.
+    ///
+    /// [`Store`]: crate::Store
+    /// [`Store::set_fuel`]: crate::Store::set_fuel
+    /// [`Store::fuel_async_yield_interval`]: crate::Store::fuel_async_yield_interval
+    pub fn fuel_traps_directly(&mut self, enable: bool) -> &mut Self {
+        self.tunables.fuel_traps_directly = Some(enable);
+        self
+    }
+
     /// Configures the fuel cost of each WebAssembly operator.
     ///
     /// In addition to each operator's flat cost, [`OperatorCost::variable`]
@@ -2823,6 +2844,10 @@ impl Config {
         }
 
         self.tunables.configure(&mut tunables);
+
+        if tunables.fuel_traps_directly && !tunables.consume_fuel {
+            bail!("fuel_traps_directly requires consume_fuel");
+        }
 
         // If no GC heap tunables are explicitly configured, copy the memory
         // tunables' configured values so that GC heaps default to the same

@@ -99,7 +99,7 @@ pub const TRAP_UNCAUGHT_EXCEPTION: TrapCode =
 /// all of the `TRAP_*` constants above compute for their particular trap. Use
 /// it for traps that don't have a constant above, e.g. the trap named by a
 /// fused adapter's `trap` intrinsic.
-const fn env_trap_to_clif_trap(trap: Trap) -> TrapCode {
+pub(crate) const fn env_trap_to_clif_trap(trap: Trap) -> TrapCode {
     TrapCode::unwrap_user(trap as u8 + TRAP_OFFSET)
 }
 
