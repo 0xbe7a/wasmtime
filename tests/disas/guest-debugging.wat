@@ -25,7 +25,7 @@
 ;;     region2 = 135 ""
 ;;     sig0 = (i64 vmctx, i8) tail
 ;;     sig1 = (i64 vmctx) tail
-;;     sig2 = (i64) preserve_all
+;;     sig2 = (i64 vmctx) preserve_all
 ;;     fn0 = colocated u805306368:39 sig0
 ;;     fn1 = colocated u805306368:40 sig1
 ;;     fn2 = colocated patchable u1073741824:45 sig2
